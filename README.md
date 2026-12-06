@@ -54,7 +54,7 @@ Python/Pygame browser runtime from Pygbag's CDN and may take a little time.
 Click the game to enable sound and keyboard input. This version requires a keyboard.
 Press Control+C in the terminal to stop the preview server.
 
-`build_web.py` packages `main.py`, `online.py`, and a generated `game_config.py` in a clean
+`build_web.py` packages `main.py`, `online.py`, `level_up.py`, and a generated `game_config.py` in a clean
 temporary folder, then writes the website to `build/web`. Local environments,
 secrets, and editor settings are excluded from the game package. Rebuild after
 changing the source.
@@ -118,6 +118,60 @@ and unanswered questions. Use Previous/Next to review all 15, Practice Again for
 a new set, or Main Menu/Escape to leave. Practice is also available in public
 builds without Test Mode. It does not change game lives, ammunition, or levels
 and cannot be opened during a game.
+
+## Level UP (experimental)
+
+After a run clears level 6, **LEVEL UP** appears directly next to **CONTINUE** on
+the level completion screen. It takes you straight into the Level UP world.
+You can also access Level UP on later win/loss results screens. Choose Continue
+to keep playing the normal game instead. Returning from
+Level UP restores that completion screen without changing your normal run.
+The outdoor guide is available through Escape > Instructions inside Level UP.
+Building challenge instructions are not included there or in the normal How to Play pages. Each unlocked building
+shows its own instructions on every visit, before its challenge starts. Click
+**Begin Challenge** to play, or **Back Outside** / Escape to leave the instructions
+without losing a life. Reading them pauses outdoor activity and does not use any
+challenge time. For local testing, a Test Mode run starting at level 7 or higher
+can also unlock the button on its results screen.
+
+To test the button without replaying six levels, run this in the project terminal:
+
+```bash
+.venv/bin/python preview_level_up.py
+```
+
+Open <http://127.0.0.1:8060/> in Chrome. This local shortcut starts at **LEVEL 6
+COMPLETE** with **CONTINUE** and **LEVEL UP** next to each other. LEVEL UP enters
+the new world; CONTINUE starts normal level 7. Keep the terminal open while
+testing, and press Control+C to stop. No test scores or play counts go to the
+live game. The default Cloudflare build does not include this shortcut.
+
+Level UP starts fresh with **7 lives, 10 normal bullets, and 6 Mega bullets**. Its
+white outdoor map is **1460 × 700**, twice the black world's area, with horizontal
+scrolling, ten outdoor fence/wall segments, and a small map. It has the level-10 lineup: **8 red, 3 green, 3 blue,
+2 yellow** (16 outdoor enemies). Outdoor math earns more ammo, including Mega pairs. There is no store,
+or Hide Out. Outdoor math pauses while visiting buildings. Standard blue shields, green respawns, and
+yellow three-life contact damage still apply.
+
+Each visit chooses **four different colors** from red, blue, yellow, pink, and
+purple. Every door position changes color from its previous visit. Walk to the
+front of a door and press **E** or **Enter**. Keys count only defeated outdoor
+enemies, not building targets or the first hit on a green robot:
+
+| Door color | Unlock requirement |
+| --- | --- |
+| Yellow | All 8 outdoor reds |
+| Pink / Purple | All 3 outdoor greens and at least 1 yellow |
+| Blue | All 16 outdoor robots |
+| Red | At least 4 outdoor reds and both yellow robots |
+
+The rules, controls, rewards, and any time limit for each building are explained
+at that building's door, rather than in these general instructions. Escape
+outdoors opens a pause menu with the outdoor guide.
+
+Win by clearing every outdoor robot and **all four buildings that appeared**.
+Level UP does not submit times to, increment the play count of, or change lives,
+ammo, or results in the original normal-game leaderboard.
 
 ## Test a game
 

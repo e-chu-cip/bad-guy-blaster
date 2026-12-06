@@ -240,8 +240,13 @@ def with_online_features(base):
         def menu_buttons(self):
             state = self.game_state
             if state == "level_summary":
-                return {"online_continue": pygame.Rect(200, 560, 270, 55),
-                        "online_board": pygame.Rect(530, 560, 270, 55)}
+                buttons = {"online_continue": pygame.Rect(200, 560, 270, 55),
+                           "online_board": pygame.Rect(530, 560, 270, 55)}
+                if getattr(self, "level_up_available", lambda: False)():
+                    buttons["online_continue"] = pygame.Rect(200, 520, 270, 55)
+                    buttons["try_level_up"] = pygame.Rect(530, 520, 270, 55)
+                    buttons["online_board"] = pygame.Rect(350, 610, 300, 50)
+                return buttons
             if state == "leaderboard":
                 return {"online_return": pygame.Rect(200, 620, 270, 50),
                         "online_refresh": pygame.Rect(530, 620, 270, 50)}
@@ -374,7 +379,10 @@ def with_online_features(base):
                     self._text("The clock is paused. Continue when you are ready.", 390)
                     if self.run_clock.test:
                         self._text("Test Mode: these times will not be ranked.", 440)
-                    self.draw_button(self.menu_buttons()["online_continue"], "Continue")
+                    if "try_level_up" in self.menu_buttons():
+                        self._text("Level UP is unlocked. Try it now, or continue the normal game.", 350)
+                        self.draw_button(self.menu_buttons()["try_level_up"], "LEVEL UP")
+                    self.draw_button(self.menu_buttons()["online_continue"], "CONTINUE")
                     self.draw_button(self.menu_buttons()["online_board"], "Leaderboard")
                 else:
                     self._text("TOP 10", 55, True)

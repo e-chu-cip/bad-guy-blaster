@@ -14,6 +14,7 @@ import pygame
 
 from game_config import TEST_MODE_ENABLED
 from online import ONLINE_HELP_PAGE, with_online_features
+from level_up import UNLOCK_LEVEL, LevelUpWorld
 
 
 # These are constants: named values that do not change while the game runs.
@@ -426,6 +427,7 @@ class Game:
         self.reset_game()
 
     def reset_game(self):
+        self.level_up = None
         self.test_mode = False
         self.test_settings = {"level": 1, "lives": 3, "bullets": 3, "mega": 2, "poison": False}
         self.level = 1
@@ -464,8 +466,26 @@ class Game:
         self.practice_review_page = 0
         self.start_level(first_problem_delay=FIRST_PROBLEM_DELAY)
 
+    def level_up_available(self):
+        if self.game_state not in ("level_summary", "won", "lost"):
+            return False
+        completed = getattr(getattr(self, "run_clock", None), "splits", [])
+        return any(split["level"] >= UNLOCK_LEVEL for split in completed) or (self.test_mode and self.level > UNLOCK_LEVEL)
+
+    def start_level_up(self):
+        if not self.level_up_available():
+            return
+        self.level_up_return = self.game_state
+        self.level_up = LevelUpWorld(Enemy, make_math_problem, move_without_walking_through_walls,
+                                     getattr(self, "last_level_up_colors", ()))
+        self.last_level_up_colors = self.level_up.door_colors
+        self.level_up.handle_click(self.level_up.buttons()["start"].center)
+        self.game_state = "level_up"
+
     def menu_buttons(self):
         """Share button positions between drawing and mouse handling."""
+        if self.game_state == "level_up":
+            return {}
         if self.overlay:
             names = ("mega", "ice", "fire", "bomb") if self.overlay == "bag" else ("buy_ice", "buy_fire", "buy_bomb")
             buttons = {name: pygame.Rect(280, 230 + i * 70, 440, 55) for i, name in enumerate(names)}
@@ -521,15 +541,22 @@ class Game:
                 buttons["back"] = pygame.Rect(390, 600, 220, 50)
             return buttons
         buttons = {"bag": pygame.Rect(755, 648, 100, 38)} if self.game_state == "playing" else {}
+        if self.level_up_available():
+            buttons["try_level_up"] = pygame.Rect(30, 650, 280, 40)
         if self.test_mode:
             buttons["back"] = pygame.Rect(860, 648, 135, 38)
         return buttons
 
     def handle_click(self, position):
+        if self.game_state == "level_up":
+            self.level_up.handle_click(position)
+            return
         for action, rect in self.menu_buttons().items():
             if not rect.collidepoint(position):
                 continue
-            if action == "bag":
+            if action == "try_level_up":
+                self.start_level_up()
+            elif action == "bag":
                 self.open_overlay("bag")
             elif action in ("practice", "practice_again"):
                 self.game_state = "practice_setup"
@@ -851,6 +878,9 @@ class Game:
             self.math_bell_sound.play()
 
     def handle_key(self, event):
+        if self.game_state == "level_up":
+            self.level_up.handle_key(event)
+            return
         if self.game_state.startswith("practice_"):
             digit = getattr(event, "unicode", "")
             if event.key == pygame.K_ESCAPE:
@@ -1263,6 +1293,12 @@ class Game:
         self.message_until = pygame.time.get_ticks() + 1800
 
     def update(self):
+        if self.game_state == "level_up":
+            self.level_up.update()
+            if self.level_up.closed:
+                self.level_up = None
+                self.game_state = self.level_up_return
+            return
         if self.game_state in ("practice_playing", "practice_feedback"):
             if pygame.time.get_ticks() >= self.practice_deadline:
                 self.finish_practice()
@@ -1641,6 +1677,10 @@ class Game:
             self.draw_button(rect, labels[action])
 
     def draw(self):
+        if self.game_state == "level_up":
+            self.level_up.draw(self.screen, self.font, self.small_font, self.big_font)
+            pygame.display.flip()
+            return
         if self.game_state.startswith("practice_"):
             self.draw_practice()
             pygame.display.flip()
@@ -1728,6 +1768,9 @@ class Game:
         if self.test_mode:
             self.draw_button(self.menu_buttons()["back"], "Menu")
 
+        if self.level_up_available():
+            self.draw_button(self.menu_buttons()["try_level_up"], "Try Level UP")
+
         pygame.display.flip()
 
     async def run(self):
@@ -1737,9 +1780,11 @@ class Game:
                     self.running = False
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     self.handle_click(event.pos)
+                elif event.type == pygame.MOUSEMOTION and self.game_state == "level_up":
+                    self.level_up.aim_at(event.pos)
                 elif event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
-                        if self.game_state in ("how_to_play", "leaderboard", "level_summary") or self.game_state.startswith("practice_"):
+                        if self.game_state in ("how_to_play", "leaderboard", "level_summary", "level_up") or self.game_state.startswith("practice_"):
                             self.handle_key(event)
                         elif self.overlay:
                             self.close_overlay()
