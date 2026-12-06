@@ -292,9 +292,11 @@ rank and explains why it is absent from the top-10 list. These confirmations sta
 visible when the leaderboard refreshes.
 
 Ranking is most completed levels first, then lowest cumulative time through those
-completed levels. Unfinished-level time is excluded from ranking. Production
-(`classic-10-v1`) and experimental (`experimental-15-v1`) scores and play counts are
-separate. Each submitted run can occupy one place; this does not identify people.
+completed levels. Unfinished-level time is excluded from ranking. The 15-level
+production leaderboard (`production-15-v1`) starts fresh. Its play count includes
+starts from the original 10-level production version (`classic-10-v1`). Preview
+scores and play counts use `experimental-15-v1`. Each submitted run can occupy
+one place; this does not identify people.
 The game stores no raw IP addresses, cookies, or persistent visitor identifiers.
 Times are reported by the client with server sanity checks: this is a casual
 leaderboard, not a cheat-proof competition.
@@ -318,7 +320,8 @@ npx wrangler d1 migrations apply bad-guy-blaster-scores --local
 npx wrangler pages dev build/web --binding GAME_VARIANT=experimental-15-v1 --port 8030 --ip 127.0.0.1
 ```
 
-Use `GAME_VARIANT=classic-10-v1` when testing the production checkout. Open
+Use `CF_PAGES_BRANCH=main python build_web.py` and `GAME_VARIANT=production-15-v1`
+when testing the production build. Open
 http://127.0.0.1:8030. A plain `python -m http.server` serves the game and timers,
 but cannot run the database API. Desktop Python games also have local timers only.
 Network errors never stop gameplay. Requests retry in order while the page remains

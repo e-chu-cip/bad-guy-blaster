@@ -10,7 +10,7 @@ import tempfile
 import zipfile
 
 
-def default_test_mode(project):
+def build_branch(project):
     """Use Cloudflare's branch name, or the checked-out branch for local builds."""
     branch = os.environ.get("CF_PAGES_BRANCH")
     if branch is None:
@@ -21,14 +21,15 @@ def default_test_mode(project):
             ).stdout.strip()
         except (OSError, subprocess.CalledProcessError):
             branch = ""
-    return branch == "experimental-gameplay"
+    return branch
 
 
 def main():
     project = Path(__file__).resolve().parent
+    branch = build_branch(project)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--include-test-mode", action="store_true",
-                        default=default_test_mode(project),
+                        default=branch == "experimental-gameplay",
                         help="Keep Test Mode in a separate development browser build.")
     parser.add_argument("--preview-level-six", action="store_true",
                         help="Build a local-only shortcut to the level-6 completion screen.")
@@ -62,8 +63,9 @@ def main():
         shutil.copy2(project / "online.py", app / "online.py")
         shutil.copy2(project / "level_up.py", app / "level_up.py")
         from game_config import ONLINE_VARIANT
+        variant = "production-15-v1" if branch == "main" else ONLINE_VARIANT
         (app / "game_config.py").write_text(
-            f"TEST_MODE_ENABLED = {bool(args.include_test_mode or args.preview_level_six)!r}\nONLINE_VARIANT = {ONLINE_VARIANT!r}\n", encoding="utf-8"
+            f"TEST_MODE_ENABLED = {bool(args.include_test_mode or args.preview_level_six)!r}\nONLINE_VARIANT = {variant!r}\n", encoding="utf-8"
         )
         subprocess.run(
             [sys.executable, "-m", "pygbag", "--build", "--no_opt",

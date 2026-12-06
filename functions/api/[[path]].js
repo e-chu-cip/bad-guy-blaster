@@ -11,14 +11,16 @@ export async function onRequest({request, env}) {
   const url = new URL(request.url);
   const action = url.pathname.split("/").filter(Boolean).at(-1);
   const variant = env.GAME_VARIANT || (url.hostname === "bad-guy-blaster.pages.dev"
-    ? "classic-10-v1" : "experimental-15-v1");
+    ? "production-15-v1" : "experimental-15-v1");
   const maxLevel = variant === "classic-10-v1" ? 10 : 15;
   if (!env.GAME_DB) return reply({error: "Online scores are not configured yet."}, 503);
   if (request.headers.get("Origin") && request.headers.get("Origin") !== url.origin)
     return reply({error: "Cross-site requests are not allowed."}, 403);
   try {
     if (action === "board" && request.method === "GET") {
-      const count = await env.GAME_DB.prepare("SELECT plays FROM play_counts WHERE variant = ?").bind(variant).first();
+      const previousVariant = variant === "production-15-v1" ? "classic-10-v1" : variant;
+      const count = await env.GAME_DB.prepare("SELECT SUM(plays) AS plays FROM play_counts WHERE variant IN (?, ?)")
+        .bind(variant, previousVariant).first();
       const board = await env.GAME_DB.prepare(`SELECT nickname, completed, total_ms FROM runs
         WHERE variant = ? AND finished = 1 AND completed > 0
         ORDER BY completed DESC, total_ms ASC, finished_at ASC, id ASC LIMIT 10`).bind(variant).all();

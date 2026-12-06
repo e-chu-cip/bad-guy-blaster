@@ -387,7 +387,11 @@ def with_online_features(base):
                 else:
                     self._text("TOP 10", 55, True)
                     from game_config import ONLINE_VARIANT
-                    title = "Production: 10 levels" if ONLINE_VARIANT == "classic-10-v1" else "Experimental: 15 levels"
+                    title = {
+                        "classic-10-v1": "Production: 10 levels",
+                        "production-15-v1": "Production: 15 levels",
+                        "experimental-15-v1": "Experimental: 15 levels",
+                    }[ONLINE_VARIANT]
                     self._text(title + " | Furthest level, then fastest total", 110)
                     count = str(self.scores.plays) if self.scores.plays is not None else "Unavailable"
                     self._text("Games started: " + count, 150)
