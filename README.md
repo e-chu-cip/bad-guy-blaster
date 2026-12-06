@@ -119,7 +119,7 @@ a new set, or Main Menu/Escape to leave. Practice is also available in public
 builds without Test Mode. It does not change game lives, ammunition, or levels
 and cannot be opened during a game.
 
-## Level UP (experimental)
+## Level UP
 
 After a run clears level 6, **LEVEL UP** appears directly next to **CONTINUE** on
 the level completion screen. It takes you straight into the Level UP world.
