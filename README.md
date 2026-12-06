@@ -54,14 +54,18 @@ Python/Pygame browser runtime from Pygbag's CDN and may take a little time.
 Click the game to enable sound and keyboard input. This version requires a keyboard.
 Press Control+C in the terminal to stop the preview server.
 
-`build_web.py` packages `main.py`, `online.py`, and a generated `game_config.py` in a clean
+`build_web.py` packages `main.py`, `online.py`, `level_up.py`, and a generated `game_config.py` in a clean
 temporary folder, then writes the website to `build/web`. Local environments,
 secrets, and editor settings are excluded from the game package. Rebuild after
 changing the source.
 
-The default browser build (including Cloudflare) hides and disables Test Mode.
-Running `python main.py` locally keeps Test Mode available. For a separate
-development browser build with Test Mode, use `python build_web.py --include-test-mode`.
+`main` is the stable Cloudflare production branch; its browser build hides and
+disables Test Mode. `experimental-gameplay` is the development branch; its browser
+build includes Test Mode automatically, both locally and in Cloudflare previews.
+The build uses Cloudflare's `CF_PAGES_BRANCH` variable when available, or the
+checked-out Git branch locally. Outside Git it defaults to hiding Test Mode.
+Running `python main.py` locally always keeps Test Mode available. To explicitly
+include it in another browser build, use `python build_web.py --include-test-mode`.
 
 ## Publish with Cloudflare Pages
 
@@ -95,12 +99,86 @@ a new build and deployment.
 - Use **Backspace** to fix an answer.
 - Press **Escape** to close the game.
 
+## Math Practice
+
+Choose **Math Practice** on the opening menu, outside gameplay. Select **2 minutes**,
+**4 minutes**, or **6 minutes** for the entire set of **15 different problems**.
+The set mixes one- and two-digit addition/subtraction (operands up to 99),
+multiplication with factors from 1 to 20 (up to 20 × 20), and division facts
+with divisors and whole-number answers from 1 to 12. Subtraction answers are
+nonnegative.
+
+Type an answer, edit with Backspace, and press Enter or click Submit. Each
+question allows one attempt. A wrong answer immediately shows **Incorrect** and
+the correct answer; press Enter or click **Next** to continue. The total timer
+keeps running during this feedback. Math Practice uses white backgrounds and
+black text throughout. Finish all 15 or reach the time limit to see your
+score out of 15 and review your answers, including correct answers for mistakes
+and unanswered questions. Use Previous/Next to review all 15, Practice Again for
+a new set, or Main Menu/Escape to leave. Practice is also available in public
+builds without Test Mode. It does not change game lives, ammunition, or levels
+and cannot be opened during a game.
+
+## Level UP
+
+After a run clears level 6, **LEVEL UP** appears directly next to **CONTINUE** on
+the level completion screen. It takes you straight into the Level UP world.
+You can also access Level UP on later win/loss results screens. Choose Continue
+to keep playing the normal game instead. Returning from
+Level UP restores that completion screen without changing your normal run.
+The outdoor guide is available through Escape > Instructions inside Level UP.
+Building challenge instructions are not included there or in the normal How to Play pages. Each unlocked building
+shows its own instructions on every visit, before its challenge starts. Click
+**Begin Challenge** to play, or **Back Outside** / Escape to leave the instructions
+without losing a life. Reading them pauses outdoor activity and does not use any
+challenge time. For local testing, a Test Mode run starting at level 7 or higher
+can also unlock the button on its results screen.
+
+To test the button without replaying six levels, run this in the project terminal:
+
+```bash
+.venv/bin/python preview_level_up.py
+```
+
+Open <http://127.0.0.1:8060/> in Chrome. This local shortcut starts at **LEVEL 6
+COMPLETE** with **CONTINUE** and **LEVEL UP** next to each other. LEVEL UP enters
+the new world; CONTINUE starts normal level 7. Keep the terminal open while
+testing, and press Control+C to stop. No test scores or play counts go to the
+live game. The default Cloudflare build does not include this shortcut.
+
+Level UP starts fresh with **7 lives, 10 normal bullets, and 6 Mega bullets**. Its
+white outdoor map is **1460 × 700**, twice the black world's area, with horizontal
+scrolling, ten outdoor fence/wall segments, and a small map. It has the level-10 lineup: **8 red, 3 green, 3 blue,
+2 yellow** (16 outdoor enemies). Outdoor math earns more ammo, including Mega pairs. There is no store,
+or Hide Out. Outdoor math pauses while visiting buildings. Standard blue shields, green respawns, and
+yellow three-life contact damage still apply.
+
+Each visit chooses **four different colors** from red, blue, yellow, pink, and
+purple. Every door position changes color from its previous visit. Walk to the
+front of a door and press **E** or **Enter**. Keys count only defeated outdoor
+enemies, not building targets or the first hit on a green robot:
+
+| Door color | Unlock requirement |
+| --- | --- |
+| Yellow | All 8 outdoor reds |
+| Pink / Purple | All 3 outdoor greens and at least 1 yellow |
+| Blue | All 16 outdoor robots |
+| Red | At least 4 outdoor reds and both yellow robots |
+
+The rules, controls, rewards, and any time limit for each building are explained
+at that building's door, rather than in these general instructions. Escape
+outdoors opens a pause menu with the outdoor guide.
+
+Win by clearing every outdoor robot and **all four buildings that appeared**.
+Level UP does not submit times to, increment the play count of, or change lives,
+ammo, or results in the original normal-game leaderboard.
+
 ## Test a game
 
 Test Mode is available in the local Python game and optional development browser
 builds. It is hidden and disabled in the public Cloudflare version.
 
-Click **Test Mode** on the opening screen. Use the **+** and **-** buttons to choose a starting level (1–10), lives (1 or more), Basic bullets (0 or more), and Mega bullets (0 or more). Click **Poison's Yes/No button** to toggle whether you start with poison, then click **Start Test** (or press Enter).
+Click **Test Mode** on the opening screen. Use the **+** and **-** buttons to choose a starting level (1–15), lives (1 or more), Basic bullets (0 or more), and Mega bullets (0 or more). Click **Poison's Yes/No button** to toggle whether you start with poison, then click **Start Test** (or press Enter).
 
 Test games follow the normal game rules using your chosen starting values. Click **Main Menu** to return at any time, including during math questions or after winning or losing. Returning resets the normal game to level 1 with 3 lives, 3 Basic bullets, 2 Mega bullets, and no poison.
 
@@ -129,7 +207,7 @@ Kills from bullets, bombs, and poison count; green robots only count when fully 
 
 From level 2 onward, a white tornado portal appears in a random clear spot away from the Hide Out. Walk into it to enter the white world, which has a white background, brown fences, and trees. Walk out of the arrival portal and back into its black tornado to return. You can revisit freely; only your current world is visible.
 
-Regular badguys can follow through the portal, with at most two in the white world at once. They can also follow you back. Every level's white world starts with exactly four black zombies, moving 75% slower than that level's red robots. Zombies stay in the white world, cannot be attacked with bullets or poison, and disappear after touching and taking one life from an unprotected player. They do not respawn on return visits. Regular badguys in both worlds count toward clearing the level; zombies do not.
+Regular badguys can follow through the portal, with at most two in the white world at once in levels 2–10, and at most four in levels 11–15. They can also follow you back. Every level's white world starts with exactly four black zombies, separate from that limit, moving 75% slower than that level's red robots. Zombies stay in the white world, cannot be attacked with bullets or poison, and disappear after touching and taking one life from an unprotected player. They do not respawn on return visits. Regular badguys in both worlds count toward clearing the level; zombies do not.
 
 The Hide Out is only available in the black world. Portals and zombies also appear when testing level 2 or higher.
 
@@ -137,6 +215,7 @@ The Hide Out is only available in the black world. Portals and zombies also appe
 
 - The player starts with 3 lives, 3 Basic bullets, and 2 Mega bullets.
 - Reaching level 5 gives one extra life, even if you still have all 3 starting lives.
+- After completing level 10, a choice screen offers **1 extra life for 3 normal (Basic) bullets**, or **Continue without extra life**. The trade is available only if you already have at least 3 normal bullets; Mega bullets cannot pay for it. This is a one-time choice before level 11. Gameplay and any remaining Fire boost pause during the choice. Either choice starts level 11 and gives the usual 2 normal bullets for advancing.
 - The robots freeze during each math problem.
 - A bell rings when each new math question appears, including the second Mega question.
 - Each level's first math round offers a Mega-question pair. Later rounds have a one-in-three chance of offering another pair. If a blue robot remains and you have no Mega bullets, you get another opportunity within three math rounds, even after failing a previous pair. The second question in a pair does not count as a new round. If you clear the robots before any math appears, the guaranteed opportunity appears before advancing.
@@ -148,7 +227,7 @@ The Hide Out is only available in the black world. Portals and zombies also appe
 - Earn an extra Mega bullet by correctly solving two 2-bullet problems back to back in 20 seconds total. After the first correct answer, the second question appears immediately and gameplay stays paused. Each problem allows one attempt; failing a problem resets progress. After the pair, gameplay resumes whether or not you earned a Mega. Each correct answer still earns its normal Basic bullets.
 - Mega bullets deal twice the damage, are light gray, and are 50% larger in diameter than Basic bullets. They defeat any robot in one hit. Impacts create a firework in the robot's color, or white when no robot is hit; fireworks do not damage other robots.
 - Every math problem allows only one attempt. A wrong answer or timeout ends the problem with no reward; existing ammunition is kept.
-- Clear all robots to reach the next level. Win by clearing level 10.
+- Clear all robots to reach the next level. Win by clearing level 15.
 
 ## Robot colors
 
@@ -164,6 +243,11 @@ The Hide Out is only available in the black world. Portals and zombies also appe
 | 8 | 6 | 3 | 3 | 1 | 13 |
 | 9 | 7 | 3 | 3 | 2 | 15 |
 | 10 | 8 | 3 | 3 | 2 | 16 |
+| 11 | 8 | 4 | 4 | 2 | 18 |
+| 12 | 9 | 5 | 4 | 2 | 20 |
+| 13 | 10 | 5 | 5 | 2 | 22 |
+| 14 | 10 | 6 | 5 | 3 | 24 |
+| 15 | 11 | 6 | 6 | 3 | 26 |
 
 - **Red:** the original robot; one bullet defeats it.
 - **Green (level 2+):** has two lives. The first Basic bullet makes it vanish for 5 seconds, then it returns in a random safe spot. A second Basic bullet defeats it. One Mega defeats it immediately.
@@ -208,9 +292,11 @@ rank and explains why it is absent from the top-10 list. These confirmations sta
 visible when the leaderboard refreshes.
 
 Ranking is most completed levels first, then lowest cumulative time through those
-completed levels. Unfinished-level time is excluded from ranking. Production
-(`classic-10-v1`) and experimental (`experimental-15-v1`) scores and play counts are
-separate. Each submitted run can occupy one place; this does not identify people.
+completed levels. Unfinished-level time is excluded from ranking. The 15-level
+production leaderboard (`production-15-v1`) starts fresh. Its play count includes
+starts from the original 10-level production version (`classic-10-v1`). Preview
+scores and play counts use `experimental-15-v1`. Each submitted run can occupy
+one place; this does not identify people.
 The game stores no raw IP addresses, cookies, or persistent visitor identifiers.
 Times are reported by the client with server sanity checks: this is a casual
 leaderboard, not a cheat-proof competition.
@@ -234,7 +320,8 @@ npx wrangler d1 migrations apply bad-guy-blaster-scores --local
 npx wrangler pages dev build/web --binding GAME_VARIANT=experimental-15-v1 --port 8030 --ip 127.0.0.1
 ```
 
-Use `GAME_VARIANT=classic-10-v1` when testing the production checkout. Open
+Use `CF_PAGES_BRANCH=main python build_web.py` and `GAME_VARIANT=production-15-v1`
+when testing the production build. Open
 http://127.0.0.1:8030. A plain `python -m http.server` serves the game and timers,
 but cannot run the database API. Desktop Python games also have local timers only.
 Network errors never stop gameplay. Requests retry in order while the page remains

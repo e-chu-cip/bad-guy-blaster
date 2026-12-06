@@ -5,8 +5,7 @@ import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {onRequest} from '../functions/api/[[path]].js';
 
-function service(variant = 'classic-10-v1') {
-  const db = new DatabaseSync(':memory:');
+function service(variant = 'classic-10-v1', db = new DatabaseSync(':memory:')) {
   db.exec(readFileSync(new URL('../migrations/0001_scores.sql', import.meta.url), 'utf8'));
   class Statement {
     constructor(sql, values = []) { this.sql = sql; this.values = values; }
@@ -90,6 +89,36 @@ test('experimental and production versions cannot mix scores', async () => {
   const {db, request, credentials} = service('experimental-15-v1');
   assert.equal((await request('start', {...credentials(), variant: 'classic-10-v1'})).status, 400);
   assert.equal((await request('board')).data.variant, 'experimental-15-v1');
+  db.close();
+});
+
+test('15-level production inherits classic starts and ranks only new production runs', async () => {
+  const classic = service();
+  const {db} = classic;
+  const preview = service('experimental-15-v1', db);
+  const production = service('production-15-v1', db);
+  for (const [version, nickname] of [[classic, 'Classic'], [preview, 'Preview']]) {
+    const run = version.credentials();
+    assert.equal((await version.request('start', run)).status, 200);
+    assert.equal((await version.request('progress', {...run, level: 1, total_ms: 500})).status, 200);
+    assert.equal((await version.request('finish', {...run, nickname})).status, 200);
+  }
+  assert.deepEqual((await production.request('board')).data,
+    {variant: 'production-15-v1', plays: 1, board: []});
+
+  const run = production.credentials();
+  assert.equal((await preview.request('start', run)).status, 400);
+  assert.equal((await production.request('start', run)).status, 200);
+  assert.equal((await production.request('start', run)).status, 200);
+  for (let level = 1; level <= 15; level++) {
+    assert.equal((await production.request('progress', {...run, level, total_ms: level * 500})).status, 200);
+  }
+  assert.equal((await production.request('progress', {...run, level: 16, total_ms: 8000})).status, 400);
+  assert.equal((await production.request('finish', {...run, nickname: 'New'})).data.rank, 1);
+  assert.deepEqual((await production.request('board')).data,
+    {variant: 'production-15-v1', plays: 2, board: [{nickname: 'New', completed: 15, total_ms: 7500}]});
+  assert.equal((await preview.request('board')).data.plays, 1);
+  assert.equal((await classic.request('board')).data.plays, 1);
   db.close();
 });
 
