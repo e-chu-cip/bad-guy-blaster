@@ -16,6 +16,10 @@ self.addEventListener("fetch", event => {
   event.respondWith((async () => {
     const cache = await caches.open(runtime ? "pygbag-runtime-v1" : version);
     const hit = await cache.match(request, {ignoreSearch:true});
+    // Pages redirects game.html to /game. Navigations need an unredirected response.
+    if (hit?.redirected && request.mode === "navigate") {
+      return new Response(hit.body, {headers:hit.headers, status:hit.status});
+    }
     if (hit) return hit;
     const response = await fetch(request);
     if (response.status === 200 || response.type === "opaque") {
