@@ -762,8 +762,8 @@ class LevelUpWorld:
 
     def _move_player(self, walls, width, height):
         keys = pygame.key.get_pressed()
-        direction = pygame.Vector2((keys[pygame.K_d] or keys[pygame.K_RIGHT]) - (keys[pygame.K_a] or keys[pygame.K_LEFT]),
-                                   (keys[pygame.K_s] or keys[pygame.K_DOWN]) - (keys[pygame.K_w] or keys[pygame.K_UP]))
+        direction = pygame.Vector2(("d" in getattr(self, "touch", "") or keys[pygame.K_d] or keys[pygame.K_RIGHT]) - ("a" in getattr(self, "touch", "") or keys[pygame.K_a] or keys[pygame.K_LEFT]),
+                                   ("s" in getattr(self, "touch", "") or keys[pygame.K_s] or keys[pygame.K_DOWN]) - ("w" in getattr(self, "touch", "") or keys[pygame.K_w] or keys[pygame.K_UP]))
         if direction.length_squared():
             direction.scale_to_length(4)
             self._aim(direction)

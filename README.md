@@ -51,8 +51,26 @@ python -m http.server 8000 --bind 127.0.0.1 --directory build/web
 
 Open <http://127.0.0.1:8000> in your browser. The first load downloads the
 Python/Pygame browser runtime from Pygbag's CDN and may take a little time.
-Click the game to enable sound and keyboard input. This version requires a keyboard.
+Click the game to enable sound and keyboard input. Use a keyboard or the optional touch controls.
 Press Control+C in the terminal to stop the preview server.
+
+### Before a flight
+
+Use the deployed HTTPS game. The local static preview has no score API.
+On iPad or iPhone, use Safari’s Share menu to add the game to the Home Screen.
+Launch **from that icon** while online, tap to start and play to the main menu.
+Close it, enable airplane mode, reopen from the same icon and play a test round.
+On a MacBook, use the same browser profile and bookmark throughout.
+Repeat the check after updates. Avoid private browsing and clearing website data.
+
+Touch controls hide on a hardware keypress. Toggle them in the footer.
+Use 123 for math, ABC for names and Play to return to movement.
+Submit each result and wait for On Device or Result Saved before closing.
+Reopen the same app online and leave it open until Scores synced appears.
+IndexedDB keeps pending events, including run tokens and submitted nicknames,
+until acknowledged. Device storage can be evicted. Unfinished games cannot resume.
+Delayed starts use client-reported elapsed time capped at one day, so leaderboard
+times are appropriate for casual play. Deploy the API and website together.
 
 `build_web.py` packages `main.py`, `online.py`, `level_up.py`, and a generated `game_config.py` in a clean
 temporary folder, then writes the website to `build/web`. Local environments,

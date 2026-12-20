@@ -158,3 +158,18 @@ test('saved run outside top ten receives its true rank', async () => {
   assert.equal((await request('board')).data.board.length, 10);
   db.close();
 });
+
+test("delayed offline start and repeated uploads preserve one result", async () => {
+  const {request, credentials} = service();
+  const run = credentials();
+  const split = {...run, level:1, total_ms:120000};
+  for (let i=0; i<2; i++) {
+    assert.equal((await request("start", {...run, delay_ms:125000})).status, 200);
+    assert.equal((await request("progress", split)).status, 200);
+    assert.equal((await request("finish", {...run, nickname:"Pilot"})).status, 200);
+  }
+  const {data} = await request("board");
+  assert.equal(data.plays, 1);
+  assert.equal(data.board.length, 1);
+  assert.equal(data.board[0].total_ms, 120000);
+});

@@ -79,10 +79,27 @@ class ScoresClient:
 
     def send(self, path, body=None):
         if self.enabled:
-            self.pending.append({"path": path, "body": body, "attempt": 0})
+            if body and sys.platform == "emscripten":
+                import platform
+                platform.window.gameScores.enqueue(path, json.dumps(body))
+            else:
+                self.pending.append({"path": path, "body": body, "attempt": 0})
             if path == "finish":
                 self.submissions[body["id"]] = {"state": "pending",
                     "message": f"Saving as {body['nickname']}... Keep this page open."}
+
+    def saved(self, run_id, response):
+        saved = response["data"]
+        name = saved["nickname"]
+        if not saved["eligible"]:
+            message = f"Saved as {name}. Clear at least 1 level to enter the top 10."
+        elif saved["rank"] <= 10:
+            message = f"Saved as {name}. Leaderboard rank: #{saved['rank']}."
+        else:
+            message = f"Saved as {name}. Rank #{saved['rank']} (outside the top 10)."
+        self.submissions[run_id] = {"state": "saved", "message": message}
+        self.status = message
+        self.send("board")
 
     def update(self, now):
         if not self.enabled:
@@ -91,6 +108,18 @@ class ScoresClient:
             if self.bridge is None:
                 import platform
                 self.bridge = platform.window.gameScores
+            for run_id, submission in self.submissions.items() if sys.platform == "emscripten" else ():
+                if submission["state"] not in ("pending", "queued"):
+                    continue
+                result = str(self.bridge.poll(run_id))
+                if result:
+                    response = json.loads(result)
+                    if response.get("queued"):
+                        submission.update(state="queued", message="Saved on device. Reopen online to sync.")
+                    elif response.get("ok"):
+                        self.saved(run_id, response)
+                    else:
+                        submission.update(state="failed", message="Storage unavailable. Try again.")
             if self.current:
                 raw = str(self.bridge.poll(self.current[0]))
                 if not raw:
@@ -104,17 +133,7 @@ class ScoresClient:
                         self.board = response["data"]["board"]
                         self.plays = response["data"]["plays"]
                     elif item["path"] == "finish":
-                        saved = response["data"]
-                        name = saved["nickname"]
-                        if not saved["eligible"]:
-                            message = f"Saved as {name}. Clear at least 1 level to enter the top 10."
-                        elif saved["rank"] <= 10:
-                            message = f"Saved as {name}. Leaderboard rank: #{saved['rank']}."
-                        else:
-                            message = f"Saved as {name}. Rank #{saved['rank']} (outside the top 10)."
-                        self.submissions[item["body"]["id"]] = {"state": "saved", "message": message}
-                        self.status = message
-                        self.send("board")
+                        self.saved(item["body"]["id"], response)
                 elif response["status"] in (0, 429, 503):
                     item["attempt"] += 1
                     self.pending.appendleft(item)
@@ -446,7 +465,7 @@ def with_online_features(base):
                     self.screen.set_clip(previous_clip)
                     self._text("Submit uses the name above. Clear at least 1 level to qualify.", 535)
                     submission = self._submission()
-                    label = "Result Saved" if submission and submission["state"] == "saved" else "Saving..." if self.result_submitted else "Submit Result"
+                    label = "Result Saved" if submission and submission["state"] == "saved" else "On Device" if submission and submission["state"] == "queued" else "Saving..." if self.result_submitted else "Submit Result"
                     self.draw_button(self.menu_buttons()["online_submit"], label)
                 self.draw_button(self.menu_buttons()["online_board"], "Leaderboard")
                 self._text(self._result_status(), 565)

@@ -1,6 +1,7 @@
 """Package only the game's source for the browser, excluding local private files."""
 
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -87,7 +88,17 @@ def main():
     html = html.replace('<html lang="en-us">', '<html lang="en-us"><script src="scores.js"></script>', 1)
     if '<script src="scores.js"></script>' not in html:
         raise RuntimeError("Could not add the first-party scores connection to the page.")
-    index.write_text(html, encoding="utf-8")
+    if args.preview_level_six:
+        index.write_text(html, encoding="utf-8")
+    else:
+        (output / "game.html").write_text(html, encoding="utf-8")
+        shutil.copytree(project / "web", output, dirs_exist_ok=True)
+        worker = output / "sw.js"
+        digest = hashlib.sha256()
+        for source in sorted((project / "web").iterdir()) + [output / "game.html", output / archives[0].name]:
+            if source.is_file():
+                digest.update(source.read_bytes())
+        worker.write_text(worker.read_text().replace("BUILD_HASH", digest.hexdigest()[:16]))
     (output / "_routes.json").write_text('{"version":1,"include":["/api/*"],"exclude":[]}', encoding="utf-8")
 
     relative_output = output.relative_to(project).as_posix()

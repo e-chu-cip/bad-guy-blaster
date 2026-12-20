@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Bad Guy Blasters</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="game.webmanifest">
+<link rel="apple-touch-icon" href="favicon.png">
+<style>
+body{margin:0;background:#09172b;color:#dbecff;font:13px system-ui;height:100dvh;display:flex;flex-direction:column;text-align:center}
+iframe{border:0;width:100%;flex:1;min-height:0}
+footer{padding:3px 0 max(3px,env(safe-area-inset-bottom))}
+nav{display:flex;justify-content:space-between;flex-wrap:wrap;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+nav[hidden]{display:none}
+footer button{font-size:12px;height:24px;margin-right:8px}
+button{background:#22436b;color:white;border:1px solid #54759a;border-radius:8px;font:bold 15px system-ui;min-width:7vw;height:clamp(38px,7vh,62px);flex:1;padding:0 3px}
+button:active{background:#07766b}
+</style></head>
+<body>
+<iframe title="Bad Guy Blasters" allow="autoplay"></iframe>
+<nav></nav>
+<footer><button id="toggle">Touch controls</button><span id="cacheState">Preparing offline files…</span> · <span id="syncState">Checking scores…</span></footer>
+<script>
+const frame = document.querySelector("iframe"), nav = document.querySelector("nav");
+const held = new Map(), taps = [];
+window.controls = {
+  held:()=>Array.from(held.values()).join(""),
+  read:()=>taps.splice(0).join(" ")
+};
+const pads = [
+  "↑:w ←:a ↓:s →:d Fire:space Mega:m Bomb:z Bag:b Shift:left_shift Map:tab Enter:return 123 ABC More",
+  "1 2 3 4 5 6 7 8 9 0 ⌫:backspace Enter:return Play ABC",
+  "a b c d e f g h i j k l m n o p q r s t u v w x y z ⌫:backspace Enter:return Play",
+  "Jump:j Use:e Ice:i Retry:r Back:escape ←:left →:right Play"
+];
+function showPad(page) {
+  held.clear();
+  nav.replaceChildren();
+  for (const entry of pads[page].split(" ")) {
+    const [label,key=label] = entry.split(":");
+    const button = document.createElement("button");
+    button.textContent = label;
+    nav.append(button);
+    button.onpointerdown = e => {
+      e.preventDefault();
+      const next = ["Play","123","ABC","More"].indexOf(label);
+      if (next >= 0) return showPad(next);
+      button.setPointerCapture(e.pointerId);
+      if (!page && "wasd".includes(key)) held.set(e.pointerId,key);
+      taps.push(key);
+    };
+    button.onlostpointercapture = e => held.delete(e.pointerId);
+  }
+}
+showPad(0);
+function touchMode(enabled){
+  nav.hidden = !enabled;
+  toggle.textContent = enabled ? "Hide controls" : "Touch controls";
+  held.clear();
+}
+touchMode(matchMedia("(any-pointer: coarse)").matches);
+toggle.onclick=()=>{touchMode(nav.hidden); frame.focus()};
+addEventListener("blur",()=>held.clear());
+addEventListener("message", e=>{
+  if(e.origin===location.origin && e.data?.scores) syncState.textContent=e.data.scores;
+});
+async function launch(){
+  try {
+    await navigator.serviceWorker.register("sw.js");
+    await navigator.serviceWorker.ready;
+    cacheState.textContent = navigator.onLine ? "Open the game, then test in airplane mode" : "Offline";
+  } catch { cacheState.textContent="Offline setup unavailable"; }
+  frame.onload=()=>{
+    frame.contentWindow.addEventListener("keydown", e=>{
+      if (e.isTrusted && !nav.hidden) touchMode(false);
+    },true);
+    frame.focus();
+  };
+  frame.src="game.html";
+}
+launch();
+</script></body></html>

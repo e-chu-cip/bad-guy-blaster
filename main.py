@@ -7,6 +7,7 @@ Run it with: python3 main.py
 import asyncio
 import math
 import random
+import sys
 from array import array
 from dataclasses import dataclass
 
@@ -1129,10 +1130,10 @@ class Game:
 
     def update_player(self):
         keys = pygame.key.get_pressed()
-        moving_right = keys[pygame.K_d] or keys[pygame.K_RIGHT]
-        moving_left = keys[pygame.K_a] or keys[pygame.K_LEFT]
-        moving_down = keys[pygame.K_s] or keys[pygame.K_DOWN]
-        moving_up = keys[pygame.K_w] or keys[pygame.K_UP]
+        moving_right = "d" in getattr(self, "touch", "") or keys[pygame.K_d] or keys[pygame.K_RIGHT]
+        moving_left = "a" in getattr(self, "touch", "") or keys[pygame.K_a] or keys[pygame.K_LEFT]
+        moving_down = "s" in getattr(self, "touch", "") or keys[pygame.K_s] or keys[pygame.K_DOWN]
+        moving_up = "w" in getattr(self, "touch", "") or keys[pygame.K_w] or keys[pygame.K_UP]
         speed = PLAYER_SPEED * (1.3 if pygame.time.get_ticks() < self.fire_until else 1)
         dx = (moving_right - moving_left) * speed
         dy = (moving_down - moving_up) * speed
@@ -1775,6 +1776,17 @@ class Game:
 
     async def run(self):
         while self.running:
+            if sys.platform == "emscripten":
+                import platform
+                controls = platform.window.controls
+                self.touch = str(controls.held())
+                if getattr(self, "level_up", None):
+                    self.level_up.touch = self.touch
+                for name in str(controls.read()).split():
+                    if name == "escape" and not self.overlay and self.game_state == "playing":
+                        continue
+                    pygame.event.post(pygame.event.Event(pygame.KEYDOWN,
+                        key=pygame.key.key_code(name.replace("_", " ")), unicode=name if len(name) == 1 else "", mod=0))
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False

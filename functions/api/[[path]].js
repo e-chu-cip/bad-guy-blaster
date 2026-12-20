@@ -37,8 +37,10 @@ export async function onRequest({request, env}) {
     const now = Date.now();
     if (action === "start") {
       if (body.variant !== variant) return reply({error: "This game uses a different leaderboard."}, 400);
+      // Offline starts arrive alongside their splits. Bound the client-reported delay.
+      const delay = Number.isSafeInteger(body.delay_ms) ? Math.max(0, Math.min(body.delay_ms, 86400000)) : 0;
       await env.GAME_DB.prepare(`INSERT INTO runs(id, token_hash, variant, started_at)
-        VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`).bind(body.id, tokenHash, variant, now).run();
+        VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`).bind(body.id, tokenHash, variant, now - delay).run();
     }
     const run = await env.GAME_DB.prepare("SELECT * FROM runs WHERE id = ?").bind(body.id).first();
     if (!run || run.token_hash !== tokenHash || run.variant !== variant)
